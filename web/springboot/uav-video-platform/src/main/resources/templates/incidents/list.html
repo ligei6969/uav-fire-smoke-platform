@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>事件复核工作台</title>
+    <link rel="stylesheet" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/app.css?v=0.8.0">
+    <link rel="stylesheet" href="/css/review-workspace.css?v=0.9.8">
+</head>
+<body class="incident-page review-workspace">
+<a class="workspace-skip" href="#review-main">跳到待复核事件</a>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="/">UAV VIDEO</a>
+        <div class="navbar-nav ms-auto flex-row gap-2">
+            <a class="nav-link active" href="/incidents" aria-current="page">事件复核</a>
+            <a class="nav-link" href="/monitor">监控回放</a>
+            <a class="nav-link" href="/videos">视频库</a>
+            <a class="nav-link" href="/videos/upload">上传视频</a>
+        </div>
+    </div>
+</nav>
+<main class="container py-4" id="review-main">
+    <header class="incident-page-heading mb-4">
+        <div>
+            <h1 class="h2 mb-2">事件复核工作台</h1>
+            <p class="text-secondary mb-0">先回看冻结证据，再独立保存人工结论。模型和地图不可用时仍可复核。</p>
+        </div>
+        <a class="btn btn-primary" href="/videos">从视频建立事件</a>
+    </header>
+
+    <nav class="workspace-filters mb-4" aria-label="事件筛选">
+        <a href="/incidents" th:attr="aria-current=${view == 'pending' ? 'page' : null}"
+           th:text="${'待复核 ' + pendingCount}"></a>
+        <a href="/incidents?view=all" th:attr="aria-current=${view == 'all' ? 'page' : null}"
+           th:text="${'全部事件 ' + totalCount}"></a>
+        <span class="text-secondary small">“仍不确定”保留在待复核中</span>
+    </nav>
+
+    <section th:if="${totalCount == 0}" class="card p-5 text-center">
+        <h2 class="h4">还没有火情事件</h2>
+        <p class="text-secondary">先完成一个视频分析，然后在视频详情页建立不可变事件快照。</p>
+        <div><a class="btn btn-primary" href="/videos">打开视频库</a></div>
+    </section>
+
+    <section th:if="${totalCount > 0 and #lists.isEmpty(incidents)}" class="card p-4">
+        <h2 class="h4">当前没有待复核事件</h2>
+        <p class="text-secondary">已确认或标为误报的事件保留在全部事件中，历史证据不会删除。</p>
+        <div><a class="btn btn-outline-primary" href="/incidents?view=all">查看全部事件</a></div>
+    </section>
+
+    <section th:unless="${#lists.isEmpty(incidents)}" class="incident-list">
+        <article class="incident-list-card" th:each="incident : ${incidents}"
+                 th:with="reviewStatus=${reviewStatuses.getOrDefault(incident.id, 'PENDING_REVIEW')}">
+            <div class="incident-list-main">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="workspace-review-state" th:text="${reviewStatus == 'PENDING_REVIEW' ? '待人工复核' : (reviewStatus == 'UNCERTAIN' ? '仍不确定' : (reviewStatus == 'CONFIRMED' ? '人工已确认' : (reviewStatus == 'FALSE_POSITIVE' ? '人工判为误报' : '人工状态待核对')))}"></span>
+                    <span class="badge"
+                          th:classappend="${incident.status == 'READY'} ? ' text-bg-success' : ' text-bg-warning'"
+                          th:text="${incident.status == 'READY'} ? '数据完整' : '数据不完整'"></span>
+                    <span th:if="${incident.simulation}" class="badge text-bg-info">含模拟定位</span>
+                    <span class="small text-secondary"
+                          th:text="${'分析批次 ' + incident.analysisTaskId}"></span>
+                </div>
+                <h2 class="h5 mb-1" th:text="${incident.videoTitle}"></h2>
+                <p class="text-secondary small mb-2" th:text="${incident.originalFilename}"></p>
+                <div class="incident-list-meta">
+                    <span th:text="${incident.smokeDetected == null ? '检测状态未知' : (incident.smokeDetected ? '疑似烟雾证据，非火灾确认' : '本批次无有效证据，不代表排除火情')}"></span>
+                    <span th:text="${'证据冻结于 ' + #temporals.format(incident.frozenAt, 'yyyy-MM-dd HH:mm:ss')}"></span>
+                </div>
+            </div>
+            <div class="text-end">
+                <div class="snapshot-id mb-2" th:text="${'CASE ' + incident.id}"></div>
+                <a class="btn btn-outline-primary"
+                   th:href="@{/incidents/{id}(id=${incident.id})}">回看并复核</a>
+            </div>
+        </article>
+    </section>
+</main>
+</body>
+</html>

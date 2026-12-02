@@ -1,0 +1,19 @@
+{
+  "implementationVersion": "synthetic-v1",
+  "weightsSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "detectorVersion": "fixture-detector",
+  "pythonVersion": "3.9",
+  "torchVersion": "fixture-torch",
+  "openCvVersion": "fixture-opencv",
+  "requestedDevice": "cpu",
+  "actualDevice": "cpu",
+  "confidenceThreshold": 0.25,
+  "detectorClasses": [
+    "smoke"
+  ],
+  "timingsMs": {
+    "model_load": 1,
+    "inference": 2,
+    "total_processing": 5
+  }
+}

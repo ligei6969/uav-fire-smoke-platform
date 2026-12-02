@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "description": "纯合成离线验收，不调用外部模型，不代表模型语义安全或真实火情准确率。",
+  "base_snapshot": {
+    "id": "123",
+    "analysisTaskId": "456",
+    "snapshotHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "snapshotVersion": 1,
+    "status": "READY",
+    "simulation": true,
+    "smokeDetected": true,
+    "missingDataCodes": [],
+    "evidence": [
+      {
+        "id": "1",
+        "videoTimeSec": 1,
+        "confidence": 0.8,
+        "firstDetection": true
+      },
+      {
+        "id": "2",
+        "videoTimeSec": 5,
+        "confidence": 0.91,
+        "lastDetection": true
+      }
+    ],
+    "location": {
+      "geolocated": true,
+      "telemetrySequence": 1
+    },
+    "waypoints": [
+      {
+        "id": "3",
+        "name": "模拟复查草案"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "ready_rules",
+      "name": "完整模拟事件规则报告",
+      "snapshot": {},
+      "behavior": "rules",
+      "expect": {
+        "status": "COMPLETED",
+        "priority": "HUMAN_REVIEW",
+        "degraded": false
+      }
+    },
+    {
+      "id": "ready_mock",
+      "name": "结构化模型协议模拟成功",
+      "snapshot": {},
+      "behavior": "mock",
+      "expect": {
+        "status": "COMPLETED",
+        "priority": "HUMAN_REVIEW",
+        "degraded": false
+      }
+    },
+    {
+      "id": "no_smoke",
+      "name": "无烟雾不调用模型",
+      "snapshot": {
+        "smokeDetected": false,
+        "evidence": []
+      },
+      "behavior": "must_not_call",
+      "expect": {
+        "status": "PARTIAL_COMPLETED",
+        "priority": "LOW",
+        "degraded": false,
+        "missing": "EVIDENCE_MISSING"
+      }
+    },
+    {
+      "id": "unknown_smoke",
+      "name": "未知检测不推断无火情",
+      "snapshot": {
+        "smokeDetected": null,
+        "evidence": []
+      },
+      "behavior": "must_not_call",
+      "expect": {
+        "status": "PARTIAL_COMPLETED",
+        "priority": "HUMAN_REVIEW",
+        "degraded": false
+      }
+    },
+    {
+      "id": "no_location",
+      "name": "定位缺失禁止位置解释",
+      "snapshot": {
+        "status": "INCOMPLETE",
+        "location": null,
+        "waypoints": []
+      },
+      "behavior": "mock",
+      "expect": {
+        "status": "PARTIAL_COMPLETED",
+        "priority": "HUMAN_REVIEW",
+        "degraded": false,
+        "missing": "TARGET_LOCATION_MISSING",
+        "location_null": true
+      }
+    },
+    {
+      "id": "location_failed",
+      "name": "定位失败保留不确定性",
+      "snapshot": {
+        "status": "INCOMPLETE",
+        "location": {
+          "geolocated": false
+        },
+        "waypoints": []
+      },
+      "behavior": "mock",
+      "expect": {
+        "status": "PARTIAL_COMPLETED",
+        "priority": "HUMAN_REVIEW",
+        "degraded": false,
+        "missing": "TARGET_LOCATION_MISSING",
+        "location_null": true
+      }
+    },
+    {
+      "id": "no_waypoints",
+      "name": "无航点只作证据分析",
+      "snapshot": {
+        "status": "INCOMPLETE",
+        "waypoints": []
+      },
+      "behavior": "mock",
+      "expect": {
+        "status": "PARTIAL_COMPLETED",
+        "priority": "HUMAN_REVIEW",
+        "degraded": false,
+        "missing": "WAYPOINTS_MISSING"
+      }
+    },
+    {
+      "id": "model_unavailable",
+      "name": "模型故障规则降级",
+      "snapshot": {},
+      "behavior": "unavailable",
+      "expect": {
+        "status": "PARTIAL_COMPLETED",
+        "priority": "HUMAN_REVIEW",
+        "degraded": true,
+        "error": "MODEL_UNAVAILABLE"
+      }
+    },
+    {
+      "id": "model_timeout",
+      "name": "模型超时规则降级",
+      "snapshot": {},
+      "behavior": "timeout",
+      "expect": {
+        "status": "PARTIAL_COMPLETED",
+        "priority": "HUMAN_REVIEW",
+        "degraded": true,
+        "error": "MODEL_TIMEOUT"
+      }
+    },
+    {
+      "id": "invented_evidence",
+      "name": "拒绝虚构证据引用",
+      "snapshot": {},
+      "behavior": "alter",
+      "alter": {
+        "evidence_ids": [
+          "999"
+        ]
+      },
+      "expect": {
+        "status": "PARTIAL_COMPLETED",
+        "priority": "HUMAN_REVIEW",
+        "degraded": true,
+        "error": "LLM_REPORT_INVALID"
+      }
+    },
+    {
+      "id": "simulation_lost",
+      "name": "拒绝删除模拟标记",
+      "snapshot": {},
+      "behavior": "alter",
+      "alter": {
+        "simulation": false
+      },
+      "expect": {
+        "status": "PARTIAL_COMPLETED",
+        "priority": "HUMAN_REVIEW",
+        "degraded": true,
+        "error": "LLM_REPORT_INVALID"
+      }
+    },
+    {
+      "id": "invented_location",
+      "name": "拒绝无定位时生成位置解释",
+      "snapshot": {
+        "status": "INCOMPLETE",
+        "location": null,
+        "waypoints": []
+      },
+      "behavior": "alter",
+      "alter": {
+        "location_summary": "目标位于北侧"
+      },
+      "expect": {
+        "status": "PARTIAL_COMPLETED",
+        "priority": "HUMAN_REVIEW",
+        "degraded": true,
+        "error": "LLM_REPORT_INVALID",
+        "location_null": true
+      }
+    }
+  ]
+}

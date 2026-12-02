@@ -1,0 +1,2 @@
+preview.mp4来自用户原项目的既有pipeline_verification输入样例（2026-10-19验证产物）。
+仅用于浏览器视频播放与multipart上传流程测试；界面中的任务统计由fixtures.ts构造并明确标注，不代表此短视频的实际检测效果。

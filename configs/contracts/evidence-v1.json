@@ -1,0 +1,284 @@
+{
+  "description": "Synthetic cross-language contract; no video or real coordinates",
+  "frame_count": 20,
+  "artifact": {
+    "fps": 10,
+    "width": 1000,
+    "height": 500,
+    "detections": [
+      {
+        "frame_id": 1,
+        "timestamp_sec": 0.1,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.4
+          },
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.8
+          }
+        ]
+      },
+      {
+        "frame_id": 2,
+        "timestamp_sec": 0.2,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.6
+          }
+        ]
+      },
+      {
+        "frame_id": 3,
+        "timestamp_sec": 0.3,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.6
+          }
+        ]
+      },
+      {
+        "frame_id": 4,
+        "timestamp_sec": 0.4,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.6
+          }
+        ]
+      },
+      {
+        "frame_id": 5,
+        "timestamp_sec": 0.5,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.6
+          }
+        ]
+      },
+      {
+        "frame_id": 6,
+        "timestamp_sec": 0.6,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.6
+          }
+        ]
+      },
+      {
+        "frame_id": 7,
+        "timestamp_sec": 0.7,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.99
+          }
+        ]
+      },
+      {
+        "frame_id": 8,
+        "timestamp_sec": 0.8,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.99
+          }
+        ]
+      },
+      {
+        "frame_id": 9,
+        "timestamp_sec": 0.9,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.99
+          }
+        ]
+      },
+      {
+        "frame_id": 10,
+        "timestamp_sec": 1,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.99
+          }
+        ]
+      }
+    ],
+    "evidence_detections": [
+      {
+        "frame_id": 1,
+        "timestamp_sec": 0.1,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.4
+          },
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.8
+          }
+        ]
+      },
+      {
+        "frame_id": 2,
+        "timestamp_sec": 0.2,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.6
+          }
+        ]
+      },
+      {
+        "frame_id": 3,
+        "timestamp_sec": 0.3,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.6
+          }
+        ]
+      },
+      {
+        "frame_id": 4,
+        "timestamp_sec": 0.4,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.6
+          }
+        ]
+      },
+      {
+        "frame_id": 5,
+        "timestamp_sec": 0.5,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.6
+          }
+        ]
+      },
+      {
+        "frame_id": 6,
+        "timestamp_sec": 0.6,
+        "boxes": [
+          {
+            "bbox": [
+              450,
+              200,
+              550,
+              300
+            ],
+            "confidence": 0.6
+          }
+        ]
+      }
+    ],
+    "evidence_filter": {
+      "version": "temporal-quality-v2"
+    }
+  },
+  "expected_provenance": {
+    "schemaVersion": 1,
+    "filterVersion": "temporal-quality-v2",
+    "rawDetectionFrameCount": 10,
+    "acceptedEvidenceFrameCount": 6,
+    "suppressedDetectionFrameCount": 4,
+    "noRawDetectionFrameCount": 10,
+    "confidenceBasis": "ACCEPTED_ALL_BOXES"
+  },
+  "expected_mean_confidence": 0.6
+}

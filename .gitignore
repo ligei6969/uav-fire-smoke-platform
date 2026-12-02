@@ -1,0 +1,13 @@
+node_modules/
+target/
+dist/
+test-results/
+storage/
+__pycache__/
+*.py[cod]
+.venv/
+.env
+*.mp4
+*.pt
+*.onnx
+.DS_Store

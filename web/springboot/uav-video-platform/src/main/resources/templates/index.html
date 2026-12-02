@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>烟雾证据复核平台</title>
+    <link rel="stylesheet" href="/webjars/bootstrap/5.3.8/css/bootstrap.min.css">
+    <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="/">UAV VIDEO</a>
+        <div class="navbar-nav ms-auto">
+            <a class="nav-link" href="/incidents">事件复核</a>
+            <a class="nav-link" href="/monitor">实时监控</a>
+            <a class="nav-link" href="/videos">视频库</a>
+            <a class="nav-link" href="/videos/upload">上传视频</a>
+        </div>
+    </div>
+</nav>
+<main class="container py-5">
+    <section class="hero p-5 mb-4">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-8">
+                <p class="text-uppercase small mb-2">V0.9 开发版 · 视频证据与人工复核</p>
+                <h1 class="display-5 fw-bold">无人机巡检烟雾证据复核</h1>
+                <p class="lead mb-4">从巡检视频中查看疑似烟雾证据，结合 AI 辅助建议完成人工复核。</p>
+                <a class="btn btn-light btn-lg me-2" href="/incidents">查看待复核事件</a>
+                <a class="btn btn-outline-light btn-lg" href="/videos">选择分析视频</a>
+                <p class="small mt-3 mb-0">遥测与坐标为模拟数据；检测结果须人工核实，飞行任务未下发。</p>
+            </div>
+            <div class="col-lg-4">
+                <div class="bg-white bg-opacity-10 rounded-4 p-4 text-center">
+                    <div class="display-3 fw-bold" th:text="${videoCount}">0</div>
+                    <div>当前有效视频</div>
+                </div>
+            </div>
+        </div>
+    </section>
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="card h-100 p-4">
+                <h2 class="h5">视频与冻结证据</h2>
+                <p class="text-secondary mb-0">按分析批次回看视频和关键帧，重新分析时保留已有事件依据。</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 p-4">
+                <h2 class="h5">AI 辅助分析</h2>
+                <p class="text-secondary mb-0">查看证据解释、缺失数据和补采建议，模型不可用时使用规则报告。</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100 p-4">
+                <h2 class="h5">人工复核与空间参考</h2>
+                <p class="text-secondary mb-0">填写复核结论与依据并保留历史；地图展示模拟定位和复查航点草案。</p>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

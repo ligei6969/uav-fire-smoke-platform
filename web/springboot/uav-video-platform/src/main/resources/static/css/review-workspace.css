@@ -1,0 +1,70 @@
+/* Evidence-first workspace. Scoped so monitor and video pages retain their layout. */
+.review-workspace {
+    --review-ink: #173348;
+    --review-muted: #506575;
+    --review-accent: #1559a5;
+    --review-line: #d2dce4;
+    --review-surface: #fff;
+    --review-soft: #edf3f8;
+    background: #f4f6f8;
+    color: var(--review-ink);
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
+}
+.review-workspace ::selection { background: #c7def7; color: var(--review-ink); }
+.review-workspace :focus-visible { outline: 3px solid var(--review-accent); outline-offset: 3px; }
+.review-workspace :is(input, textarea) { caret-color: var(--review-accent); }
+.review-workspace .text-secondary { color: var(--review-muted) !important; }
+.review-workspace :is(h1, h2) { text-wrap: balance; overflow-wrap: anywhere; }
+.review-workspace :is(p, dd, li, .incident-list-main) { overflow-wrap: anywhere; }
+.review-workspace :is(.card, .incident-list-card, .snapshot-seal) { box-shadow: none; }
+.review-workspace :is(.card, .incident-list-card) { border: 1px solid var(--review-line); border-radius: 12px; }
+.review-workspace .incident-section-heading { background: var(--review-surface); }
+.review-workspace :is(.btn, .nav-link, summary) { min-height: 44px; align-content: center; }
+.review-workspace .navbar .container { gap: .5rem 1.25rem; }
+.review-workspace .navbar-nav { flex-wrap: wrap; }
+.review-workspace .navbar-nav .nav-link { padding-inline: .5rem; }
+.review-workspace .incident-list-card { gap: 1rem; }
+.review-workspace :is(.incident-list-meta, .snapshot-id, .incident-evidence-row small) { color: var(--review-muted); }
+.workspace-skip { position: absolute; left: 1rem; top: -6rem; padding: .75rem; background: var(--review-surface); z-index: 10; }
+.workspace-skip:focus { top: 1rem; }
+.workspace-filters, .workspace-steps { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.workspace-filters a, .workspace-steps a { padding: .6rem .85rem; color: var(--review-accent); text-underline-offset: .25em; }
+.workspace-filters a[aria-current="page"] { background: var(--review-accent); color: #fff; border-radius: .5rem; text-decoration: none; }
+.workspace-review-state { font-weight: 700; color: var(--review-ink); }
+.workspace-source {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem 1.5rem;
+    padding: 1.25rem 0;
+    border-block: 1px solid var(--review-line);
+    margin-bottom: 1.25rem;
+}
+.workspace-source dt { font-size: .875rem; font-weight: 400; color: var(--review-muted); }
+.workspace-source dd { margin: .25rem 0 0; font-weight: 600; }
+.workspace-steps { margin-bottom: 1.5rem; padding-bottom: .5rem; }
+.review-workspace section[id] { scroll-margin-top: 1rem; }
+.workspace-evidence-intro { padding: 1rem 1.15rem; margin: 0; max-width: 75ch; }
+.workspace-key-evidence { display: flex; flex-wrap: wrap; gap: .5rem; padding: 0 1.15rem 1rem; }
+.workspace-key-evidence a { padding: .65rem .85rem; background: var(--review-soft); color: var(--review-accent); border-radius: .5rem; text-underline-offset: .2em; }
+.workspace-all-evidence summary { padding: .75rem 1.15rem; cursor: pointer; }
+.workspace-all-evidence { border-top: 1px solid var(--review-line); }
+.review-workspace .incident-map { height: 20rem; }
+.review-workspace .incident-map-empty { min-height: 6rem; color: var(--review-muted); }
+.review-workspace .incident-evidence-list { max-height: 24rem; }
+.review-workspace .snapshot-audit summary { padding: 1rem 1.15rem; font-weight: 600; cursor: pointer; }
+.review-workspace .snapshot-seal { background: none; border: 0; padding: 0; min-width: auto; }
+.review-workspace .incident-location-grid span { color: var(--review-muted); }
+.review-workspace #human-review-status { font-weight: 600; }
+.review-workspace #human-review-base { padding: .75rem 1rem; background: var(--review-soft); }
+.review-workspace #human-review-form { max-width: 52rem; }
+.review-workspace #fire-agent-result :is(p, ul) { max-width: 75ch; }
+.review-workspace #fire-agent-result pre { max-height: 20rem; overflow: auto; }
+@media (max-width: 767.98px) {
+    .workspace-source { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+    .review-workspace .navbar .container { align-items: flex-start; flex-direction: column; }
+    .review-workspace .navbar-nav { margin-left: 0 !important; }
+    .review-workspace .incident-section-heading { flex-wrap: wrap; }
+    .review-workspace .incident-list-card > .text-end { width: 100%; text-align: left !important; }
+    .review-workspace :is(input, textarea, select) { font-size: 1rem; }
+}
