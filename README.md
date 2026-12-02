@@ -1,485 +1,166 @@
 # 无人机巡检烟雾证据复核平台
 
-森林防火巡检的视频分析和人工复核平台。上传巡检视频后，系统按批次跑 YOLO 检测，把有效帧冻结成事件，再交给规则或模型解释，最后由人复核并留档。
+森林防火巡检的视频分析与人工复核平台。上传一段巡检视频，系统按批次跑 YOLO 检测，把有烟雾的帧冻结成事件，再由规则或模型给出解释，最后交给人复核并留档。
 
-Java（Spring Boot + MySQL）管视频、批次、事件和审计；Python（FastAPI）跑推理和单事件分析；前端是 Vue 3 + TypeScript。
+浏览器只访问 Java；Python 只被 Java 调用。三个进程各管一段：
+
+| 进程 | 技术栈 | 职责 |
+| --- | --- | --- |
+| 业务入口 `:8080` | Spring Boot + MySQL 8.4 | 视频、分析批次、冻结事件、运行审计、人工复核 |
+| 推理服务 `:8000` | FastAPI + Ultralytics YOLO | 逐帧检测、产物落盘、单事件分析 |
+| 页面 | Spring Boot 模板 + 原生 JS | 视频详情、实时监控、事件复核工作台 |
 
 ![事件复核工作台](docs/screenshots/review-desktop.png)
 
-已经验证过的：
-
-- Java 93 项、接口契约 17 项、浏览器流程 10 项（桌面 + 手机）全过
-- 复核提交带版本号，冲突返回 409：保留草稿，刷新后确认再提交
-- 分析失败或重试会新建批次，旧结果不覆盖，冻结快照和审计可追溯
-
-地图和遥测是模拟数据；模型输出只作为线索，不代表真实火情，也不能当飞行许可。仓库不含烟雾数据集（图像、视频、标注）、模型权重和真实巡检视频。
-
-以下保留原有背景、版本沿革和操作说明，其中版本号与测试数量是历史记录；当前状态以以上入口为准。
-
-## 1. Project Background
-
-This project is a hardware-free offline validation platform derived from prior real-world DJI M350 + Jetson Nano forest fire smoke detection development experience.
-
-The earlier real hardware work included DJI M350 payload development, Jetson Nano edge deployment, video stream acquisition and processing, FFmpeg decoding, OpenCV image preprocessing, YOLO smoke detection inference, gimbal tracking, and target geolocation using UAV GPS, altitude, gimbal attitude, and camera parameters.
-
-The current `uav_smoke_platform` version does not claim to reconnect the real UAV or Jetson hardware. Its goal is to preserve and refactor that workflow into a runnable, testable, and demonstrable offline platform for smoke target geolocation and recheck mission planning when UAV hardware is not available.
-
-## 2. Current Version
-
-Current version: `V0.8`
-
-The project has progressed from an offline mission-planning proof of concept to
-a three-part platform:
-
-- `V0.1`: complete offline C++ smoke geolocation and recheck mission-planning
-  workflow, with JSON output and Python visualization.
-- `V0.2`: real MP4 frame-by-frame smoke analysis using Ultralytics YOLO, with
-  annotated video, detection records, summary statistics, and keyframes.
-- `V0.3`: Spring Boot video-management web MVP backed by MySQL, including
-  upload, list, detail, edit, delete, and HTTP Range video playback.
-- `V0.4`: FastAPI asynchronous smoke-analysis task service, including upload,
-  task status, result retrieval, validation, and isolated task artifacts.
-- `V0.5`: Spring Boot and FastAPI integration, including persisted analysis
-  attempts, browser-side status polling, result review, retry, and proxied
-  annotated video and keyframes.
-- `V0.6`: realtime UAV monitoring with simulated telemetry over SSE, a
-  MapLibre provider abstraction, a default OpenStreetMap basemap, optional
-  MapTiler satellite imagery, a fixed simulated fire point with live distance,
-  smoke targets, mission waypoints, and a no-map fallback. The monitor can play
-  every uploaded video beside the map as a selectable simulated live feed. A
-  Google Maps provider interface is reserved but not activated.
-- `V0.7`: video-time synchronized target geolocation. The monitor reads the
-  completed YOLO detection artifact for the selected video, aligns the nearest
-  detection frame with deterministic replay telemetry, calculates a geographic
-  smoke-target position, and generates four recheck waypoints on the live map.
-- `V0.7.1`: monitoring-page refinement with equal-height map/video workspaces,
-  a wider and clearer telemetry sidebar, stronger information hierarchy, and
-  responsive desktop, tablet, and mobile layouts.
-- `V0.8`: immutable fire-incident snapshots bound to an explicit completed
-  analysis attempt, including frozen detection evidence, synchronized simulated
-  telemetry, target geolocation, recheck waypoints, idempotent creation, and
-  read-only history/detail APIs and pages.
-
-The automated suites currently contain 16 Python tests, 40 Spring Boot tests,
-and 4 C++ tests. The earlier real-model `11.mp4` verification is recorded in
-[`python/V0.4_VERIFICATION.md`](python/V0.4_VERIFICATION.md), and the complete
-web-to-inference V0.5 verification is recorded in
-[`web/springboot/uav-video-platform/docs/v0.5-verification.md`](web/springboot/uav-video-platform/docs/v0.5-verification.md).
-The current V0.8 local integration verification is recorded in
-[`web/springboot/uav-video-platform/docs/v0.8-verification.md`](web/springboot/uav-video-platform/docs/v0.8-verification.md).
-
-## 3. Current Business Workflow
+## 一条视频走完的流程
 
 ```text
-Operator -> Spring Boot video web -> MySQL + local video storage
-         -> start/status/retry API -> persisted analysis attempt
-         -> FastAPI analysis task -> YOLO video inference
-         -> Spring Boot media proxy -> annotated video + summary + keyframes
-
-Mock UAV telemetry -> Spring Boot snapshot + SSE stream
-                   -> map provider abstraction
-                   -> MapLibre/OSM or optional MapTiler satellite
-                   -> fixed fire point + live UAV-to-fire distance
-                   -> selectable uploaded-video live simulation
-                   -> no-map coordinate fallback
-
-Completed YOLO detections + video-time synchronized replay telemetry
-                   -> Spring Boot geolocation API
-                   -> smoke target coordinate + reference error
-                   -> four recheck waypoints -> live monitor map
-
-Mock telemetry + detection -> C++ target geolocation
-                           -> recheck mission planning
-                           -> mission_plan.json -> 2D visualization
+上传视频
+  -> 启动分析（新建一个 analysisTaskId，即一次独立批次）
+  -> Python 逐帧解码 + YOLO 推理
+  -> 有检测的帧 + 首帧/最强帧/末帧关键帧 + 标注视频
+  -> Java 拉取产物，冻结成事件（绑定那个批次 id）
+  -> 规则或模型解释（只读结构化数据，不看原视频）
+  -> 人工复核：确认 / 误报 / 存疑，逐次追加，不改历史
 ```
 
-The browser communicates only with Spring Boot. FastAPI addresses and local
-artifact paths are not exposed to the operator-facing page.
+关键约束是**批次不可变**：重试或重新分析一定新建批次，旧结果留在原地不被覆盖。事件再绑定到某一个明确的批次上，所以任何时候都能回答「这条结论是哪次推理跑出来的、当时用了哪个模型和哪版参数」。
 
-## 4. Implemented Features
+## 功能
 
-- Common data structures:
-  - `VideoPacket`
-  - `TelemetryPacket`
-  - `DetectionResult`
+**视频与批次**
+- 上传、列表、详情、编辑、逻辑删除；MP4 走 HTTP Range，可拖动进度
+- 一次分析一个批次，状态为 `COMPLETED` / `PARTIAL_COMPLETED` / `FAILED`
+- 分析失败或中途丢失的批次标记为失败，可原地重试，不必重传视频
 
-- Data source abstractions:
-  - `VideoSource`
-  - `TelemetrySource`
+**检测与证据**
+- 逐帧解码推理，记录正检帧、置信度、检测框
+- 输出标注视频、汇总统计、首帧/最强帧/末帧关键帧
+- 每条证据带来源（哪一帧、哪个批次、哪次运行）
 
-- Mock data sources:
-  - `MockVideoSource`
-  - `MockTelemetrySource`
+**冻结事件**
+- `caseId + snapshotVersion + snapshotHash` 固定一份证据包
+- 完整性用 `READY` / `INCOMPLETE` 表示 —— 缺证据就冻结成不完整，不让下游猜
+- 事件快照只读，重新分析不会改动已有事件
 
-- Smoke target geolocation:
-  - `CalculateGroundTarget`
-  - Computes a ground target position from UAV GPS, altitude, AGL height, gimbal pitch/roll/yaw, camera horizontal field of view, and detection center pixel.
+**实时监控**
+- 模拟遥测经 SSE 推送到页面：位置、高度、航向、速度、云台姿态
+- 地图默认 MapLibre + OpenStreetMap，无需 Key；卫星图可选 MapTiler
+- 可以把已上传的视频当作「模拟实时画面」放在地图旁边播放
+- 地图资源不可用时降级为坐标面板，页面仍可用
 
-- Smoke event construction:
-  - `SmokeEventBuilder`
-  - Converts `DetectionResult + TelemetryPacket` into `SmokeTargetEvent`.
+**目标定位与复查航点**
+- `GET /api/videos/{videoId}/geolocation?timeSec=...`
+- 取最接近的检测帧，与视频时间同步的回放遥测做相机射线与地面求交
+- 返回明确状态：`LOCATED` / `NO_DETECTION` / `GEOMETRY_UNAVAILABLE`
+- 定位成功时生成四个复查航点，直接画到地图上
 
-- Recheck waypoint planning:
-  - `MissionPlanner`
-  - Generates four observation waypoints about 50 meters north, east, south, and west of the smoke target.
-  - Current flight altitude is fixed at 120 meters.
+**人工复核**
+- 结论三态：`CONFIRMED` / `FALSE_POSITIVE` / `UNCERTAIN`
+- 提交携带版本号；版本落后返回 409，前端保留草稿，刷新确认后重提
+- 每次复核是追加记录，历史可追溯
 
-- JSON output:
-  - `MissionPlanWriter`
-  - Writes `mission_plan.json` with the smoke target and mission waypoints.
+## 和真实无人机的关系
 
-- Complete offline demo:
-  - `smoke_mission_demo`
-  - Runs mock telemetry, mock detection, target geolocation, mission planning, and JSON output.
+这个仓库是从 DJI M350 + Jetson 那套实机流程里抽出来、去掉硬件依赖后的离线版本。相机几何、云台姿态到地面目标的解算、四航点复查规划都沿用原来的做法，但**当前不连真机**：
 
-- Python visualization:
-  - `python/sim/visualize_mission.py`
-  - Reads `mission_plan.json`, converts waypoint latitude/longitude to local East/North meter offsets, and writes `results/mission_plan.png`.
+- 遥测是模拟的，不是飞控数据；页面上的坐标和航点标记为 SIMULATION / UNVERIFIED
+- 地图是视频回放的**空间上下文**，不是实时航迹
+- 没有飞控航点上传、没有避障、没有 A* / RRT 路径规划
+- `cpp/` 是独立的离线定位原型（C++ 实现 + CTest），当前没有接入 Web 调用链
 
-- Automated C++ tests:
-  - `target_geolocation_test`
-  - `smoke_event_builder_test`
-  - `mission_planner_test`
-  - `mission_plan_writer_test`
-
-- Real video smoke analysis:
-  - Reads MP4 videos frame by frame with OpenCV.
-  - Runs Ultralytics YOLO inference on each decodable frame.
-  - Writes an annotated MP4, positive-frame detections, summary statistics,
-    and first/strongest/last detection keyframes.
-
-- Spring Boot video-management web application:
-  - Stores video metadata in MySQL 8.4.
-  - Supports upload, list, detail, edit, logical delete, and local file cleanup.
-  - Serves MP4 content with HTTP Range support for browser playback.
-
-- Realtime monitoring web application:
-  - Generates deterministic simulated UAV position, altitude, heading, speed,
-    and gimbal telemetry.
-  - Streams telemetry through Server-Sent Events and retains a bounded track.
-  - Displays UAV position, track, a fixed fire point, live distance, smoke
-    targets, and recheck waypoints.
-  - Plays any uploaded video beside the map as a selectable simulated live feed.
-  - Uses a replaceable map-provider interface with offline/no-key fallback.
-
-- FastAPI analysis task service:
-  - `POST /api/v1/analysis-tasks` creates an asynchronous analysis task.
-  - `GET /api/v1/analysis-tasks/{taskId}` returns task status.
-  - `GET /api/v1/analysis-tasks/{taskId}/result` returns the completed summary
-    and artifact paths.
-  - Validates file type, upload size, task state, and output isolation.
-
-## 5. Project Structure
+## 目录
 
 ```text
-uav_smoke_platform/
-  README.md
-  AGENTS.md
-  cpp/
-    dji_adapter/
-      CMakeLists.txt
-      demos/
-        smoke_mission_demo.cpp
-      include/uav/
-        mission_plan.hpp
-        mission_plan_writer.hpp
-        mission_planner.hpp
-        mock_telemetry_source.hpp
-        mock_video_source.hpp
-        packets.hpp
-        smoke_event.hpp
-        smoke_event_builder.hpp
-        target_geolocation.hpp
-        telemetry_source.hpp
-        video_source.hpp
-      src/
-        mission_plan_writer.cpp
-        mission_planner.cpp
-        mock_adapter_demo.cpp
-        mock_telemetry_source.cpp
-        mock_video_source.cpp
-        smoke_event_builder.cpp
-        target_geolocation.cpp
-      tests/
-        mission_plan_writer_test.cpp
-        mission_planner_test.cpp
-        smoke_event_builder_test.cpp
-        target_geolocation_test.cpp
-      mission_plan.json
-  python/
-    requirements.txt
-    ai_service/
-      analyze_video.py
-      api.py
-      api_config.py
-      task_manager.py
-    sim/
-      visualize_mission.py
-    tests/
-  web/
-    springboot/
-      uav-video-platform/
-  results/
-    api_tasks/
-    mission_plan.png
+cpp/dji_adapter/        离线定位与四航点规划原型（C++，含 4 个 CTest）
+python/
+  ai_service/           视频分析任务服务（FastAPI）
+  app/                  单事件分析助手（可选，端口 8002）
+  tests/                Python 测试
+web/springboot/
+  uav-video-platform/   业务服务（Spring Boot + MySQL）
+web/frontend/           Vue 3 组件（可选，证据图表）
+configs/                运行配置
+docs/                   架构、契约与验证记录
+use.md                  完整操作手册（启动、配置、逐项验证）
 ```
 
-Generated build directories such as `build-mingw` are local build outputs.
+## 本地运行
 
-## 6. Build
+需要 MySQL 8.4、JDK 26、Maven 3.9、Python 3.9+、Node 22.18+ 或 24.12+。真实推理要 GPU 和 CUDA；没有 GPU 也能跑通链路，只是慢。
 
-Run from the repository root:
+模型文件 `models/yolov8s.pt` 不随仓库提供，需自行下载放到 `models/` 下，或用 `SMOKE_MODEL_PATH` 指定路径。
+
+### 一键启动
 
 ```powershell
-cd uav_smoke_platform/cpp/dji_adapter
-cmake -S . -B build-mingw -G "MinGW Makefiles"
-cmake --build build-mingw
+powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
-The commands above build:
+脚本会依次拉起 MySQL（默认 3307）、FastAPI（8000）、Spring Boot（8080），等端口就绪后打开 `http://127.0.0.1:8080`。日志和视频存储在仓库同级目录的 `.runtime/` 下。
 
-- `mock_adapter_demo.exe`
-- `smoke_mission_demo.exe`
-- `target_geolocation_test.exe`
-- `smoke_event_builder_test.exe`
-- `mission_planner_test.exe`
-- `mission_plan_writer_test.exe`
+前置条件：MySQL 发行版解压在 `.runtime/mysql-dist/`，数据目录在 `.runtime/mysql-data/`，库结构由脚本按 `mysql-8.4-schema.sql` 幂等应用。
 
-## 7. Run Tests
-
-Run from `uav_smoke_platform/cpp/dji_adapter`:
+停止：
 
 ```powershell
-ctest --test-dir build-mingw --output-on-failure
+powershell -ExecutionPolicy Bypass -File .\start.ps1 -Stop
 ```
 
-Expected V0.1 result:
+常用参数：`-MySqlPort` `-FastApiPort` `-WebPort` `-DbUsername` `-DbPassword` `-MapStyle` `-MapTilerApiKey` `-NoBrowser` `-EnableFireAgent`。
 
-```text
-100% tests passed, 0 tests failed out of 4
-```
+### 可选的 Vue 前端
 
-## 8. Run Demo
-
-Run from `uav_smoke_platform/cpp/dji_adapter`:
+`web/frontend` 里另有一份 Vue 3 + TypeScript 的组件（证据图表），不是主界面。要单独调试它：
 
 ```powershell
-.\build-mingw\smoke_mission_demo.exe
+cd web\frontend
+npm ci
+npm run dev
 ```
 
-The demo writes:
+Vite 起在 `:5173`，`/api` 与 `/media` 代理到 `BACKEND_ORIGIN`（默认 `http://127.0.0.1:8089`），需要指到 8080 时设这个环境变量即可。
 
-```text
-mission_plan.json
-```
+### 手动启动
 
-to the current working directory, which should be `uav_smoke_platform/cpp/dji_adapter` when using the command above.
+三步分别见 `use.md` 的「手动启动 MySQL」「手动启动 FastAPI 分析服务」「手动启动 Spring Boot 网站」。核心是给 Spring Boot 传这几个环境变量：`DB_HOST` `DB_PORT` `DB_USERNAME` `DB_PASSWORD` `SMOKE_ANALYSIS_URL` `APP_STORAGE_VIDEO_ROOT` `MAP_PROVIDER` `MAP_STYLE`。
 
-## 9. Visualize Mission
-
-The Python visualization uses the `psdk` conda environment.
-
-Install Python dependencies if needed:
+## 测试
 
 ```powershell
-conda run -n psdk python -m pip install -r uav_smoke_platform/python/requirements.txt
+# Python
+python -m unittest discover -s python\tests -v
+
+# Java
+cd web\springboot\uav-video-platform
+mvn test
+
+# C++
+cmake -G "MinGW Makefiles" -S cpp\dji_adapter -B build\dji_adapter-validation
+cmake --build build\dji_adapter-validation
+ctest --test-dir build\dji_adapter-validation --output-on-failure
 ```
 
-Run from the repository root:
+最近一次本机回归（2026-10-19）：Python 141 项、Java 81 项、DOM 契约 9 项、C++ 4 项通过。数字随改动变化，最新状态见 [`docs/project-status.md`](docs/project-status.md)。
+
+前端另有 Playwright 浏览器流程用例（桌面 + 手机），跑之前要先起后端：
 
 ```powershell
-conda run -n psdk python uav_smoke_platform/python/sim/visualize_mission.py uav_smoke_platform/cpp/dji_adapter/mission_plan.json
+cd web\frontend
+npx playwright test
 ```
 
-The script writes:
+## 边界
 
-```text
-uav_smoke_platform/results/mission_plan.png
-```
+- 分析批次的状态在 FastAPI 进程内存里，进程重启后未完成的批次会失败，需要重试；Spring Boot 侧保存的批次 id 和已完成结果不受影响
+- 每次分析都会把视频字节从 Java 传到 Python，两边各留一份源视频
+- 模型输出只是线索，不代表真实火情，也不能作为飞行许可
+- 检测分数、证据强度、复查优先级是三件不同的事，都不能叫「火灾概率」
+- 事件分析是固定读取六个只读工具，不是自主多智能体；模型只拿结构化数据，不直接看视频
 
-The plot uses the smoke target as the local origin:
+完整契约见 [`docs/project-status.md`](docs/project-status.md) 与
+[`docs/trusted-evidence-chain.md`](docs/trusted-evidence-chain.md)。
 
-```text
-East = 0 m
-North = 0 m
-```
+## 数据与模型
 
-Each waypoint is converted from latitude/longitude into local meter offsets using a WGS84 local approximation. Longitude scaling includes the cosine of the target latitude.
-
-## 10. Output Example
-
-Example `smoke_mission_demo` console output:
-
-```text
-Smoke mission demo started.
-
-Telemetry:
-- drone latitude: 30
-- drone longitude: 120
-- altitude / AGL: 100 / 100
-- gimbal pitch / roll / yaw: -90 / 0 / 0
-
-Detection:
-- confidence: 0.85
-- center pixel: 960, 540
-
-Smoke target:
-- target latitude: 30
-- target longitude: 120
-- north offset: 6.12323e-15
-- east offset: 0
-- horizontal distance: 6.12323e-15
-
-Mission:
-- waypoint count: 4
-
-Output:
-- mission_plan.json path: mission_plan.json
-```
-
-Example JSON shape:
-
-```json
-{
-  "event_type": "smoke_detected",
-  "timestamp_ms": 0,
-  "confidence": 0.85,
-  "target": {
-    "latitude_deg": 30,
-    "longitude_deg": 120,
-    "altitude_m": 0,
-    "north_offset_m": 6.12323399573677e-15,
-    "east_offset_m": 0,
-    "horizontal_distance_m": 6.12323399573677e-15
-  },
-  "waypoints": [
-    {
-      "latitude_deg": 30.0004510500524,
-      "longitude_deg": 120,
-      "altitude_m": 120,
-      "yaw_deg": 180
-    }
-  ]
-}
-```
-
-The real V0.1 demo output contains four waypoints.
-
-Example visualization output:
-
-```text
-Input JSON: C:\Users\jb\Desktop\Payload-SDK-3.10.0-task\uav_smoke_platform\cpp\dji_adapter\mission_plan.json
-Waypoint count: 4
-Output image: C:\Users\jb\Desktop\Payload-SDK-3.10.0-task\uav_smoke_platform\results\mission_plan.png
-```
-
-## 11. Current Limitations
-
-V0.8 is still a hardware-free validation platform. It intentionally does not
-claim to reconnect the full production UAV stack.
-
-Current limitations:
-
-- Analysis task state is in process memory and is not recovered after a FastAPI
-  restart. Spring Boot persists submitted task IDs and completed result metadata,
-  but an in-progress task lost by FastAPI is marked failed and must be retried.
-- Video bytes are transferred from Spring Boot to FastAPI for each analysis
-  attempt, so both services temporarily keep a copy of the source video.
-- This refactored version does not connect to real DJI PSDK hardware.
-- Realtime web telemetry is simulated; it is not yet sourced from a flight
-  controller or DJI adapter.
-- The default OSM and optional satellite basemaps require internet access. The
-  page falls back to a coordinate panel when map resources are unavailable.
-- It does not reacquire a real UAV video stream.
-- Browser geolocation consumes real YOLO detection boxes, but their synchronized
-  telemetry and camera attitude are deterministic replay data rather than real
-  flight-controller measurements.
-- There is no real flight-controller waypoint mission upload.
-- There is no dynamic obstacle avoidance.
-- There is no A* or RRT path planning.
-- There is no PX4 or Gazebo simulation.
-- `MissionPlanner` is only a rule-based recheck waypoint generator.
-
-## 12. V0.5 Web and Analysis Integration
-
-V0.5 delivers the complete operator workflow:
-
-```text
-Upload video -> start analysis -> track progress -> review detections
-             -> play annotated video -> inspect summary and keyframes
-```
-
-Implemented work:
-
-1. Added a separate analysis-attempt table containing
-   task ID, status, error message, timestamps, and result metadata.
-2. Added a Spring Boot FastAPI client with configurable service URL, timeouts,
-   clear error mapping, and no hard-coded environment-specific paths.
-3. Added backend endpoints and service methods to start analysis, query status,
-   and obtain results without requiring the browser to call FastAPI directly.
-4. Extended the video detail page with a start/retry action, progress state,
-   failure feedback, smoke summary, keyframes, and annotated-video playback.
-5. Added polling with terminal states (`COMPLETED` and `FAILED`) and duplicate
-   active-task prevention.
-6. Added Spring Boot service/client tests and FastAPI artifact and HTTP Range
-   contract tests.
-7. Updated deployment and operating documentation for running MySQL, Spring
-   Boot, FastAPI, the YOLO model, and result storage together.
-
-V0.5 acceptance criteria:
-
-- An operator can complete the entire analysis workflow from the browser.
-- Analysis status and result references survive a Spring Boot restart.
-- Failed analysis can be diagnosed and retried without re-uploading the video.
-- Existing C++, Python, and Spring Boot automated tests remain passing.
-- Offline development remains possible without DJI hardware.
-
-## 13. V0.6 Realtime Monitoring
-
-V0.6 adds a browser monitoring workflow without changing the V0.5 analysis
-pipeline:
-
-```text
-Simulated UAV -> snapshot API + SSE -> live telemetry panel
-                               -> map provider -> UAV + track + targets + route
-```
-
-The default provider is MapLibre with OpenStreetMap and requires no API key.
-MapTiler satellite imagery is optional. Selecting satellite mode without a key,
-or losing access to online map resources, keeps the telemetry page operational
-through an explicit fallback. The Google provider is a reserved adapter only.
-
-## 14. V0.7.1 Detection Geolocation Integration
-
-V0.7.1 connects completed YOLO detection frames with video-time synchronized
-telemetry for target geolocation and recheck mission generation:
-
-```text
-Selected video time -> nearest YOLO detection frame -> replay telemetry sample
-                    -> camera ray/ground intersection -> target coordinate
-                    -> four recheck waypoints -> live map update
-```
-
-The API is available at
-`GET /api/videos/{videoId}/geolocation?timeSec={seconds}`. It returns an
-explicit `LOCATED`, `NO_DETECTION`, or `GEOMETRY_UNAVAILABLE` status, the source
-frame and detection box, synchronized telemetry, target coordinate, and mission
-waypoints. Real DJI PSDK and flight-controller integration remains behind the
-existing adapters until hardware is available for safe validation.
-
-## 15. V0.8 Immutable Fire Incident Snapshots
-
-V0.8 freezes one explicit `video_analysis_task.id` into a reproducible incident:
-
-```text
-completed analysis attempt -> incident case -> evidence + location + waypoints
-```
-
-The create request must provide both `videoId` and `analysisTaskId`. Repeating
-the request is idempotent, while re-analyzing a video creates a different source
-attempt and never mutates an existing incident. Missing evidence or geolocation
-freezes the case as `INCOMPLETE` instead of asking a future Agent to infer what
-data was available. V0.8 remains model-free and does not dispatch UAV missions.
-
-The frozen contract is documented in
-`web/springboot/uav-video-platform/docs/v0.8-fire-incident-contract.md`.
+仓库不含烟雾数据集（图像、视频、标注）、模型权重和真实巡检视频。页面截图里的检测框来自一次本地推理，仅作界面说明；地图底图来自 OpenStreetMap。

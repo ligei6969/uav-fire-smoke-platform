@@ -14,7 +14,7 @@ total_processing 截止写最终 JSON 之前，包含首次库导入等初始化
 PowerShell 在启动服务的同一窗口配置：
 
 ~~~powershell
-$env:SMOKE_MODEL_PATH = "J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform\models\yolov8s.pt"
+$env:SMOKE_MODEL_PATH = "models\yolov8s.pt"
 $env:SMOKE_DEVICE = "cpu"
 $env:SMOKE_CONFIDENCE = "0.25"
 powershell -ExecutionPolicy Bypass -File .\start.ps1 -EnableFireAgent -NoBrowser

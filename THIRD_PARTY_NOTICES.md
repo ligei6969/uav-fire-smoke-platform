@@ -2,7 +2,6 @@
 
 ## claude-code-from-scratch
 
-Local reference: `J:/agent-Template/claude-code-from-scratch-main`.
 Reused source: `steps/mock_anthropic.py`, function `_message_from_turn`.
 Destination: `python/tests/support/anthropic_fixture.py`.
 The pure response builder is retained; the source HTTP server and logging are not included.

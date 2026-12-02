@@ -5,8 +5,6 @@
 ## 使用入口
 
 - [操作指南](../use.md)：启动、配置、视频分析、事件和人工复核。
-- [近期计划](ai-fullstack-refocus-plan.md)：P0～P5，按证据语义、可靠性、模型价值、工作台和部署推进。
-- [实施记录](refocus-development-progress.md)：每个步骤的变更、测试和本地提交。
 - [模型历史验收](v0.9-verification.md)：协议联调与内容验收分别记录。
 
 ## 主链路与职责

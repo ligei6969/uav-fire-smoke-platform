@@ -34,8 +34,8 @@ P2 已在可选 inference 字段增加权重哈希、设备与参数及耗时，
 PowerShell（在产品根目录）：
 
 ~~~powershell
-& "C:\Users\jb\miniconda3\envs\psdk\python.exe" -B -m unittest discover -s python/tests -q
-& "C:\Users\jb\miniconda3\envs\psdk\python.exe" -B python/tools/verify_evidence_schema.py --mysql-bin "J:\uav-smoke-platform\uav_smoke_platform\.runtime\mysql-dist\mysql-8.4.11-winx64\bin"
+& python -B -m unittest discover -s python/tests -q
+& python -B python/tools/verify_evidence_schema.py --mysql-bin "..\.runtime\mysql-dist\mysql-8.4.11-winx64\bin"
 ~~~
 
 第二个命令会创建独立临时 MySQL，随机本地端口，测试旧表升级两次、旧快照不变及新 JSON 读写，结束后清理自己的测试目录。不会连接现有业务数据库。MySQL 路径按本机安装调整。

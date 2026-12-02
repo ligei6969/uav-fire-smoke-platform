@@ -27,8 +27,8 @@
 当前新增独立 Agent 服务、事件分析 API 和页面。使用项目现有 Python 3.9 环境：
 
 ```powershell
-Set-Location "J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform"
-& "C:\Users\jb\miniconda3\envs\psdk\python.exe" -m uvicorn app.fire_agent.api:app --app-dir python --host 127.0.0.1 --port 8002
+Set-Location "$repo"
+& "python" -m uvicorn app.fire_agent.api:app --app-dir python --host 127.0.0.1 --port 8002
 ```
 
 访问 `http://127.0.0.1:8002/health`，应返回 `status=UP`、`provider=rules`。默认无需模型密钥。
@@ -38,13 +38,13 @@ Set-Location "J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform"
 Agent 离线测试（不调用付费模型）：
 
 ```powershell
-& "C:\Users\jb\miniconda3\envs\psdk\python.exe" -B -m unittest discover -s python\tests -p "test_fire_agent*.py" -v
+& "python" -B -m unittest discover -s python\tests -p "test_fire_agent*.py" -v
 ```
 
 12 个可重复运行的合成验收案例：
 
 ```powershell
-& "C:\Users\jb\miniconda3\envs\psdk\python.exe" -B python\tools\evaluate_fire_agent.py
+& "python" -B python\tools\evaluate_fire_agent.py
 ```
 
 预期输出 `total=12`、`passed=12`、`real_model_evaluated=false`，退出码为 0。
@@ -87,7 +87,7 @@ Remove-Variable agentSecret
 合成模型对照测试（使用上面的当前窗口环境变量，不访问真实事件）：
 
 ```powershell
-& "C:\Users\jb\miniconda3\envs\psdk\python.exe" -B python\tools\verify_fire_agent_provider.py --scenario all --output results\provider-comparison.json
+& "python" -B python\tools\verify_fire_agent_provider.py --scenario all --output results\provider-comparison.json
 ```
 
 默认不加参数只测定位缺失样例；`all` 测完整、定位缺失、航点缺失和无证据四种情况。
@@ -109,7 +109,7 @@ Java 等待 Agent 的完整响应（包括正文）最多 70 秒，正文上限 
 ### 一键启动并使用智能分析
 
 ```powershell
-Set-Location "J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform"
+Set-Location "$repo"
 powershell -ExecutionPolicy Bypass -File .\start.ps1 -Stop
 powershell -ExecutionPolicy Bypass -File .\start.ps1 -EnableFireAgent -NoBrowser
 ```
@@ -136,10 +136,10 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1 -EnableFireAgent -NoBrowser
 
 ## 1. 环境与目录
 
-项目目录：
+下文命令里的 `$repo` 指仓库根目录，先设置一次：
 
-```text
-J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform
+```powershell
+$repo = (Get-Location).Path
 ```
 
 运行平台需要：
@@ -162,7 +162,7 @@ V0.8 的实时飞行数据为模拟数据，不需要连接真实无人机。烟
 打开 PowerShell，执行：
 
 ```powershell
-cd J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform
+cd $repo
 powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
@@ -182,7 +182,7 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 运行日志保存在：
 
 ```text
-J:\uav-smoke-platform\uav_smoke_platform\.runtime\logs
+$repo\..\.runtime\logs
 ```
 
 ### 停止全部服务
@@ -225,7 +225,7 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1 -NoBrowser
 关闭当前 PowerShell 窗口后，这些设置会自动失效：
 
 ```powershell
-cd J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform
+cd $repo
 
 # 卫星地图密钥
 $env:MAPTILER_API_KEY = "你的 MapTiler Key"
@@ -238,8 +238,8 @@ $env:MAP_PROVIDER = "maplibre"
 $env:DB_PASSWORD = "你的 MySQL 密码"
 
 # 可选：明确指定 Python、Maven 和 GPU
-$env:SMOKE_PYTHON = "C:\Users\jb\miniconda3\envs\psdk\python.exe"
-$env:MAVEN_CMD = "C:\Users\jb\.m2\wrapper\dists\apache-maven-3.9.16-bin\5grr65jo27hi51sujmtcldfovl\apache-maven-3.9.16\bin\mvn.cmd"
+$env:SMOKE_PYTHON = "python"
+$env:MAVEN_CMD = "mvn"
 $env:SMOKE_DEVICE = "0"
 
 powershell -ExecutionPolicy Bypass -File .\start.ps1
@@ -357,7 +357,7 @@ powershell -ExecutionPolicy Bypass -File .\start.ps1
 一键脚本会统一使用以下稳定目录保存上传视频：
 
 ```text
-J:\uav-smoke-platform\uav_smoke_platform\.runtime\storage\videos
+$repo\..\.runtime\storage\videos
 ```
 
 第一次使用 V0.6.3 启动时，脚本会把旧版 Spring Boot 工作目录中的上传视频复制到该目录；原文件会保留。这可以避免升级或从不同目录启动后出现“数据库有视频记录，但播放接口返回 404”。
@@ -369,7 +369,7 @@ J:\uav-smoke-platform\uav_smoke_platform\.runtime\storage\videos
 直接执行一键启动命令即可：
 
 ```powershell
-cd J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform
+cd $repo
 powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
 
@@ -562,7 +562,7 @@ GET /api/fire-incidents/{caseId}/waypoints
 打开第一个 PowerShell 窗口，执行：
 
 ```powershell
-$projectRoot = "J:\uav-smoke-platform\uav_smoke_platform"
+$projectRoot = "$repo\.."
 $mysqlBase = "$projectRoot\.runtime\mysql-dist\mysql-8.4.11-winx64"
 
 & "$mysqlBase\bin\mysqld.exe" `
@@ -583,12 +583,12 @@ $mysqlBase = "$projectRoot\.runtime\mysql-dist\mysql-8.4.11-winx64"
 打开第二个 PowerShell 窗口，执行：
 
 ```powershell
-Set-Location "J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform"
+Set-Location "$repo"
 
 $env:SMOKE_MODEL_PATH = "models/yolov8s.pt"
 $env:SMOKE_DEVICE = "0"
 
-& "C:\Users\jb\miniconda3\envs\psdk\python.exe" -m uvicorn `
+& "python" -m uvicorn `
   ai_service.api:app `
   --app-dir python `
   --host 127.0.0.1 `
@@ -606,15 +606,15 @@ $env:SMOKE_DEVICE = "0"
 打开第三个 PowerShell 窗口，执行：
 
 ```powershell
-Set-Location "J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform\web\springboot\uav-video-platform"
+Set-Location "$repo\web\springboot\uav-video-platform"
 
 $env:DB_HOST = "127.0.0.1"
 $env:DB_PORT = "3307"
 $env:DB_USERNAME = "root"
 $env:SMOKE_ANALYSIS_URL = "http://127.0.0.1:8000"
-$env:APP_STORAGE_VIDEO_ROOT = "J:\uav-smoke-platform\uav_smoke_platform\.runtime\storage\videos"
+$env:APP_STORAGE_VIDEO_ROOT = "$repo\..\.runtime\storage\videos"
 
-$maven = "C:\Users\jb\.m2\wrapper\dists\apache-maven-3.9.16-bin\5grr65jo27hi51sujmtcldfovl\apache-maven-3.9.16\bin\mvn.cmd"
+$maven = "mvn"
 
 & $maven `
   "-Dspring-boot.run.arguments=--spring.datasource.password=" `
@@ -637,7 +637,7 @@ $env:DB_PASSWORD = "你的 MySQL 密码"
 本地测试视频位于：
 
 ```text
-J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform\data\videos
+$repo\data\videos
 ```
 
 建议先使用较小的 `16.mp4` 快速验证页面流程，最后使用 `11.mp4` 完成真实烟雾分析验收。
@@ -728,30 +728,27 @@ HTTP Range 正常只是传输层验收，仍需在浏览器中实际播放并拖
 ### 11.1 Python 测试
 
 ```powershell
-Set-Location "J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform"
+Set-Location "$repo"
 
-& "C:\Users\jb\miniconda3\envs\psdk\python.exe" `
-  -m unittest discover -s python\tests -v
+python -m unittest discover -s python\tests -v
 ```
 
-通过标准：16 个测试全部通过并显示 `OK`。
+通过标准：全部用例通过并显示 `OK`。数量随改动变化，最近一次记录见 `docs/project-status.md`。
 
 ### 11.2 Spring Boot 测试
 
 ```powershell
-Set-Location "J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform\web\springboot\uav-video-platform"
+Set-Location "$repo\web\springboot\uav-video-platform"
 
-$maven = "C:\Users\jb\.m2\wrapper\dists\apache-maven-3.9.16-bin\5grr65jo27hi51sujmtcldfovl\apache-maven-3.9.16\bin\mvn.cmd"
-
-& $maven test
+mvn test
 ```
 
-通过标准：40 个测试全部通过并显示 `BUILD SUCCESS`。
+通过标准：全部用例通过并显示 `BUILD SUCCESS`。数量随改动变化，最近一次记录见 `docs/project-status.md`。
 
 ### 11.3 C++ 测试
 
 ```powershell
-Set-Location "J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform"
+Set-Location "$repo"
 
 cmake -G "MinGW Makefiles" `
   -S cpp\dji_adapter `
@@ -769,7 +766,7 @@ ctest `
 ### 11.4 浏览器脚本语法检查
 
 ```powershell
-Set-Location "J:\uav-smoke-platform\uav_smoke_platform\uav_smoke_platform"
+Set-Location "$repo"
 
 node --check `
   web\springboot\uav-video-platform\src\main\resources\static\js\video-detail.js
